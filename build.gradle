@@ -1,0 +1,63 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.1.3'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'essalud.gob.pe'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    // Java 17 (mínimo de Spring Boot 4). Para subir: gradle bootRun -PjavaVersion=21 (o 25, que requiere Gradle 9.1+)
+    sourceCompatibility = findProperty('javaVersion') ?: '17'
+}
+
+configurations {
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Boot 4: starters renombrados (web -> webmvc) y modularizados
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'      // JdbcClient / SimpleJdbcCall / Hikari / tx
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-http-client'
+    implementation 'org.springframework.boot:spring-boot-starter-json'
+    // Solo Nimbus (decodificador JWT) para validar el Bearer en JwtAuthenticationFilter
+    implementation 'org.springframework.security:spring-security-oauth2-jose'
+    implementation 'org.springframework.boot:spring-boot-starter-restclient'
+    // Swagger UI (springdoc 3.2.x = línea Spring Boot 4.1.x)
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0'
+
+    // ojdbc11 (Java 11+) reemplaza a ojdbc8; OracleTypes (CURSOR) se usa en compilación
+    implementation 'com.oracle.database.jdbc:ojdbc11'
+
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Java 17 toma la codificación del sistema operativo (en Windows suele ser Cp1252): se fija UTF-8 para que
+// los textos con tildes/ñ del código y del JSON no se corrompan al compilar ni al ejecutar con bootRun.
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+tasks.named('bootRun') {
+    jvmArgs '-Dfile.encoding=UTF-8'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}

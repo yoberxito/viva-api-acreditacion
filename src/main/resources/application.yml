@@ -1,0 +1,95 @@
+server:
+  port: 8089
+  shutdown: graceful
+  servlet:
+    encoding:
+      force: true
+
+spring:
+  application:
+    name: api-acreditacion
+  profiles:
+    # PROFILES=local|dev|prod. Default: dev
+    active: ${PROFILES:dev}
+  # Hilos virtuales: solo aplica en Java 21+ (en Java 17 se ignora sin error)
+  threads:
+    virtual:
+      enabled: ${VIRTUAL_THREADS:true}
+  jackson:
+    default-property-inclusion: non_null
+  jpa:
+    open-in-view: false   # API stateless: cierra la sesión al salir del repositorio
+
+  # Una sección por base de datos, cada una con SU pool Hikari. Se enlazan directo al HikariDataSource
+  # (config/OclDbUsrcsaConfig y OclDbNetiConfig), por eso la URL es "jdbc-url" y no "url".
+  datasource:
+    usrcsa:
+      driver-class-name: oracle.jdbc.OracleDriver
+      jdbc-url: ${USRCSA_URL:jdbc:oracle:thin:@localhost:1522/XEPDB1}
+      username: ${USRCSA_USER:usrcsa}
+      password: ${USRCSA_PASSWORD:hugo}
+      pool-name: pool-usrcsa
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+    neti:
+      driver-class-name: oracle.jdbc.OracleDriver
+      jdbc-url: ${NETI_URL:jdbc:oracle:thin:@localhost:1522/XEPDB1}
+      username: ${NETI_USER:neti}
+      password: ${NETI_PASSWORD:hugo}
+      pool-name: pool-neti
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+  servlet:
+    encoding:
+      charset: UTF-8
+api:
+  ddjj:
+    base-url: http://10.0.12.14:8080/api-ddjj-neti
+    connect-timeout: 5s
+    read-timeout: 15s
+app:
+  cors:
+    # varios separados por coma; vacío = sin CORS (lo maneja el gateway)
+    allowed-origins: ${CORS_ORIGINS:http://localhost:4200}
+  security:
+    jwt:
+      # Elegir UNA forma de validar el token:
+      #  a) HS256 con secreto compartido con quien emite el token (mín. 32 bytes)
+      #     secret-base64: true si el secreto del emisor está en Base64 (típico de jjwt: Decoders.BASE64)
+      #     ⚠️ EN PROD: definir JWT_SECRET como variable de entorno real (NO dejar el default).
+      #     El default solo lo aporta application-dev.yml (perfil dev), no este archivo.
+      secret: ${JWT_SECRET:}
+      secret-base64: ${JWT_SECRET_BASE64:false}
+      #  b) RS256 con JWKS del servidor de identidad
+      jwk-set-uri: ${JWT_JWK_SET_URI:}
+    # rutas que no piden token
+    public-paths: /actuator/health/**,/actuator/info,/swagger-ui.html,/swagger-ui/**,/v3/api-docs/**
+  # API externa de DDJJ: RestClient que reenvía el Bearer del usuario
+  ddjj:
+    base-url: ${DDJJ_URL:http://localhost:8090}
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}      # en producción: SWAGGER_ENABLED=false
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /swagger-ui.html
+    operations-sorter: method
+    persist-authorization: true           # recuerda el token pegado en "Authorize"
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}] [%X{usuario:-}]"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized   # detalles solo con token; en k8s usa /actuator/health/liveness y /readiness

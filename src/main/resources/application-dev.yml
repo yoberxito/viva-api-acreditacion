@@ -1,0 +1,36 @@
+# ⚠️ SOLO DESARROLLO. Si las variables de entorno existen, ganan sobre los defaults.
+# Riesgo: como `spring.profiles.active` cae en `dev` por defecto, si arrancas en prod
+# SIN pasar PROFILES=prod, la app intentará conectar a los datasources de aquí (localhost).
+# En el script de despliegue: SIEMPRE `PROFILES=prod`.
+
+spring:
+  datasource:
+    usrcsa:
+      driver-class-name: oracle.jdbc.OracleDriver
+      jdbc-url: ${USRCSA_URL:jdbc:oracle:thin:@localhost:1522/XEPDB1}
+      username: ${USRCSA_USER:usrcsa}
+      password: ${USRCSA_PASSWORD:hugo}
+      pool-name: pool-usrcsa
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+    neti:
+      driver-class-name: oracle.jdbc.OracleDriver
+      jdbc-url: ${NETI_URL:jdbc:oracle:thin:@localhost:1522/XEPDB1}
+      username: ${NETI_USER:neti}
+      password: ${NETI_PASSWORD:hugo}
+      pool-name: pool-neti
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+
+app:
+  security:
+    jwt:
+      # ≥ 32 bytes para HS256. Marcado como "dev" a propósito.
+      secret: ${JWT_SECRET:dev-only-change-me-please-0123456789abcdefghij}
+
+logging:
+  level:
+    essalud.gob.pe.vivaapiacreditacion: DEBUG
+    org.springframework.security: INFO
